@@ -65,7 +65,7 @@ export default function HomePage() {
 
   // Fetch sections on mount
   useEffect(() => {
-    fetch("/api/work/sections")
+    fetch("/api/work/sections", { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
         if (data.sections) {
@@ -81,7 +81,7 @@ export default function HomePage() {
 
     let ignore = false
     setLoadingItems(true)
-    fetch(`/api/work/items?section=${activeCategory}`)
+    fetch(`/api/work/items?section=${activeCategory}`, { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
         if (ignore || !data.items) return
@@ -124,7 +124,7 @@ export default function HomePage() {
     let ignore = false
     setLoadingInfo(true)
     const endpoint = activeInfoSection.toLowerCase()
-    fetch(`/api/information/${endpoint}`)
+    fetch(`/api/information/${endpoint}`, { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
         if (!ignore) setInfoData(data.data || data)

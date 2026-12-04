@@ -50,11 +50,11 @@ export async function GET(req: Request) {
         }
         const [ret]: any = await conn.query("SELECT * FROM InformationWebsites ORDER BY position ASC, id ASC")
         const res = ok(req, { websites: ret })
-        res.headers.set("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400")
+        res.headers.set("Cache-Control", "no-store")
         return res
       }
       const res = ok(req, { websites: rows })
-      res.headers.set("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400")
+      res.headers.set("Cache-Control", "no-store")
       return res
     } finally {
       conn.release()

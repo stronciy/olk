@@ -129,7 +129,7 @@ export async function GET(req: Request) {
       }
       const [rows]: any = await runWithRepair(conn, async () => conn.query(sql, args))
       const res = ok(req, { news: rows })
-      res.headers.set("Cache-Control", noCache ? "no-store" : "public, max-age=600, stale-while-revalidate=3600")
+      res.headers.set("Cache-Control", "no-store")
       return res
     } finally {
       conn.release()

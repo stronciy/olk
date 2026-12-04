@@ -8,7 +8,7 @@ import {
   buildPageMetadata,
 } from "@/lib/seo"
 
-export const revalidate = 600
+export const dynamic = "force-dynamic"
 
 const formatDateForView = (s: string) => {
   const v = s?.includes("T") ? s : s?.replace(" ", "T")

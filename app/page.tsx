@@ -10,7 +10,7 @@ import {
   buildPageMetadata,
 } from "@/lib/seo"
 
-export const revalidate = 600
+export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = buildPageMetadata({
   title: `${ARTIST_FULL_BRAND} — Contemporary Artist Portfolio`,
