@@ -557,52 +557,13 @@ export default function HomePage() {
             </>
           )}
 
-          {/* Item Info */}
-          {activeGalleryItem && (
-            <div className="absolute bottom-4 left-4 md:bottom-8 md:left-8 z-50 max-w-md text-left pointer-events-auto bg-white/80 p-4 backdrop-blur-sm rounded-lg shadow-sm border border-gray-100">
-                <h2 className="text-lg font-bold uppercase tracking-widest mb-1">{activeGalleryItem.title}</h2>
-                
-                {activeGalleryItem.description && (
-                    <p className="text-sm text-gray-600 mb-2 leading-relaxed">{activeGalleryItem.description}</p>
-                )}
-
-                <div className="flex flex-col gap-1 text-xs text-gray-500 uppercase tracking-wider">
-                    {(activeGalleryItem.year || activeGalleryItem.type) && (
-                        <div>
-                            {activeGalleryItem.year && <span>{activeGalleryItem.year}</span>}
-                            {activeGalleryItem.year && activeGalleryItem.type && <span> / </span>}
-                            {activeGalleryItem.type && <span>{activeGalleryItem.type}</span>}
-                        </div>
-                    )}
-                    
-                    {(activeGalleryItem.location || activeGalleryItem.collaborators) && (
-                        <div>
-                            {activeGalleryItem.location && <span>{activeGalleryItem.location}</span>}
-                            {activeGalleryItem.location && activeGalleryItem.collaborators && <span> / </span>}
-                            {activeGalleryItem.collaborators && <span>{activeGalleryItem.collaborators}</span>}
-                        </div>
-                    )}
-                    {activeGalleryItem.slug && (
-                      <div className="pt-2">
-                        <Link
-                          href={`/works/${activeGalleryItem.slug}`}
-                          className="underline text-neutral-700 hover:text-black normal-case tracking-normal"
-                        >
-                          Artwork page / Сторінка роботи →
-                        </Link>
-                      </div>
-                    )}
-                </div>
-            </div>
-          )}
-
           {/* Main Media Container */}
           <div className="relative w-full h-full max-w-7xl max-h-screen p-4 md:p-12 flex items-center justify-center pointer-events-none">
-            <div className="relative pointer-events-auto">
+            <div className="relative inline-block max-w-full pointer-events-auto shadow-2xl overflow-hidden">
                {galleryImages[currentImageIndex]?.type === "video" ? (
                  <video
                    src={galleryImages[currentImageIndex].url}
-                   className="max-w-full max-h-[85vh] object-contain shadow-2xl"
+                   className="max-w-full max-h-[85vh] object-contain block bg-black"
                    controls
                    autoPlay
                  />
@@ -614,14 +575,64 @@ export default function HomePage() {
                        ? `${activeGalleryItem.title} — Oksana Levchenya (Оксана Левченя) (${currentImageIndex + 1})`
                        : `Artwork by Oksana Levchenya (Оксана Левченя) (${currentImageIndex + 1})`
                    }
-                   className="max-w-full max-h-[85vh] object-contain shadow-2xl"
+                   className="max-w-full max-h-[85vh] object-contain block"
                  />
                )}
-               
-               {/* Image Counter (Optional but nice) */}
-               <div className="absolute -bottom-10 left-1/2 -translate-x-1/2 text-gray-500 text-sm tracking-widest">
-                 {currentImageIndex + 1} / {galleryImages.length}
-               </div>
+
+               {/* Photo Caption Overlay on the media itself */}
+               {activeGalleryItem && (
+                 <div
+                   className={cn(
+                     "absolute left-0 right-0 z-20 px-4 py-3 md:px-6 md:py-4 text-left text-white backdrop-blur-[2px]",
+                     galleryImages[currentImageIndex]?.type === "video"
+                       ? "top-0 bg-gradient-to-b from-black/75 via-black/50 to-transparent"
+                       : "bottom-0 bg-gradient-to-t from-black/80 via-black/55 to-transparent pt-8"
+                   )}
+                 >
+                   <div className="flex items-baseline justify-between gap-4">
+                     <h2 className="text-sm md:text-base font-medium uppercase tracking-[0.14em] leading-snug truncate">
+                       {activeGalleryItem.title}
+                     </h2>
+                     {galleryImages.length > 1 && (
+                       <span className="text-[11px] font-mono text-white/75 tracking-widest shrink-0">
+                         {currentImageIndex + 1} / {galleryImages.length}
+                       </span>
+                     )}
+                   </div>
+
+                   {activeGalleryItem.description && (
+                     <p className="mt-1 text-xs text-white/85 leading-relaxed max-h-16 overflow-y-auto">
+                       {activeGalleryItem.description}
+                     </p>
+                   )}
+
+                   <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11px] text-white/75 tracking-wide">
+                     <div className="flex flex-wrap items-center gap-x-2">
+                       {[
+                         activeGalleryItem.year ? String(activeGalleryItem.year) : "",
+                         activeGalleryItem.type || "",
+                         activeGalleryItem.location || "",
+                         activeGalleryItem.collaborators || "",
+                       ]
+                         .filter(Boolean)
+                         .map((part, idx) => (
+                           <React.Fragment key={idx}>
+                             {idx > 0 && <span className="text-white/40">·</span>}
+                             <span>{part}</span>
+                           </React.Fragment>
+                         ))}
+                     </div>
+                     {activeGalleryItem.slug && (
+                       <Link
+                         href={`/works/${activeGalleryItem.slug}`}
+                         className="text-white/85 hover:text-white underline underline-offset-2 shrink-0"
+                       >
+                         Artwork page →
+                       </Link>
+                     )}
+                   </div>
+                 </div>
+               )}
             </div>
           </div>
         </div>
