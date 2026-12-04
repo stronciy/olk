@@ -34,9 +34,9 @@ export async function POST(req: Request) {
         const ext = (file.name.split(".").pop() || "").toLowerCase()
         if (type === "VIDEO") {
           const mime = (file as any).type || ""
-          const isMp4Mime = typeof mime === "string" && mime.toLowerCase() === "video/mp4"
+          const isMp4Mime = !mime || (typeof mime === "string" && mime.toLowerCase() === "video/mp4")
           const isMp4Ext = ext === "mp4"
-          if (!isMp4Mime && !isMp4Ext) {
+          if (!isMp4Mime || !isMp4Ext) {
             return fail(req, 400, "VALIDATION_ERROR", "Only MP4 videos are allowed", {
               type: "ValidationError",
               details: [{ field: "file", message: "Only MP4 videos are allowed" }],
@@ -59,7 +59,7 @@ export async function POST(req: Request) {
           const optimized = await resizeAndCompressImage(bytes, "image/webp", 1024)
           await sharp(optimized).webp({ quality: 90 }).toFile(fullPath)
         } else {
-          const videoExt = ext || "mp4"
+          const videoExt = "mp4"
           name = `${nameBase}.${videoExt}`
           fullPath = path.join(uploadsDir, name)
           const ws = fs.createWriteStream(fullPath)

@@ -99,10 +99,13 @@ export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string 
       const urls: string[] = []
       if (typeof m.url === "string" && m.url.startsWith("/uploads/")) urls.push(m.url)
       if (typeof m.thumbnail === "string" && m.thumbnail.startsWith("/uploads/")) urls.push(m.thumbnail)
+      const uploadsRoot = path.resolve(process.cwd(), "public", "uploads")
       for (const u of urls) {
         try {
-          const full = path.join(process.cwd(), "public", u.replace(/^\//, ""))
-          if (fs.existsSync(full)) fs.unlinkSync(full)
+          const full = path.resolve(process.cwd(), "public", u.replace(/^\//, ""))
+          if (full.startsWith(uploadsRoot + path.sep) && fs.existsSync(full)) {
+            fs.unlinkSync(full)
+          }
         } catch {}
       }
     }

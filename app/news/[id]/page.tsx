@@ -1,4 +1,12 @@
 import Link from "next/link"
+import type { Metadata } from "next"
+import { pool } from "@/lib/db"
+import {
+  ARTIST_EN,
+  ARTIST_UK,
+  buildNewsArticleJsonLd,
+  buildPageMetadata,
+} from "@/lib/seo"
 
 export const revalidate = 600
 
@@ -29,64 +37,94 @@ const PLACEHOLDER_IMG =
   )
 
 async function fetchNews(id: number) {
-  const r = await fetch(`${process.env.NEXT_PUBLIC_SITE_URL || ""}/api/information/news/${id}`, { next: { revalidate } })
-  if (!r.ok) {
-    try {
-      const t = await r.text()
-      throw new Error(t || "Failed to load")
-    } catch {
-      throw new Error("Failed to load")
-    }
-  }
-  const j = await r.json()
-  return j?.data?.news || null
-}
-
-export async function generateMetadata({ params }: { params: { id: string } }) {
-  const id = Number(params.id)
-  if (!Number.isFinite(id) || id <= 0) return {}
   try {
-    const n = await fetchNews(id)
-    const title = String(n?.title || "News")
-    const description = String(n?.summary || n?.text || "")
-    const img = String(n?.previewUrl || extractFirstImageSrc(String(n?.content || "")) || "")
-    return {
-      title: `${title} — News`,
-      description: description.slice(0, 160),
-      openGraph: {
-        title,
-        description: description.slice(0, 160),
-        images: img ? [img] : [],
-        type: "article",
-      },
-      twitter: {
-        card: "summary_large_image",
-        title,
-        description: description.slice(0, 160),
-        images: img ? [img] : [],
-      },
+    const conn = await pool.getConnection()
+    try {
+      const [rows]: any = await conn.query(
+        "SELECT id, title, date, text, content, summary, category, coverUrl, previewUrl FROM InformationNews WHERE id = ? AND COALESCE(draft, 0) = 0 LIMIT 1",
+        [id]
+      )
+      return rows?.[0] || null
+    } finally {
+      conn.release()
     }
   } catch {
-    return {}
+    return null
   }
 }
 
-export default async function NewsItemPage({ params }: { params: { id: string } }) {
-  const id = Number(params.id)
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}): Promise<Metadata> {
+  const { id: idStr } = await params
+  const id = Number(idStr)
+  if (!Number.isFinite(id) || id <= 0) return {}
+  const n = await fetchNews(id)
+  if (!n) {
+    return buildPageMetadata({
+      title: `News — ${ARTIST_EN} (${ARTIST_UK})`,
+      description: `News and exhibitions of ${ARTIST_EN} (${ARTIST_UK}).`,
+      path: `/news/${id}`,
+      noIndex: true,
+    })
+  }
+  const title = String(n.title || "News")
+  const rawDesc = String(n.summary || n.text || "").trim()
+  const description = rawDesc
+    ? `${rawDesc} — ${ARTIST_EN} (${ARTIST_UK})`
+    : `${title} — news by ${ARTIST_EN} (${ARTIST_UK}).`
+  const img = String(n.coverUrl || n.previewUrl || extractFirstImageSrc(String(n.content || "")) || "")
+
+  return buildPageMetadata({
+    title: `${title} — News`,
+    description: description.slice(0, 300),
+    path: `/news/${id}`,
+    keywords: [title, String(n.category || "")].filter(Boolean),
+    image: img || null,
+    type: "article",
+  })
+}
+
+export default async function NewsItemPage({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}) {
+  const { id: idStr } = await params
+  const id = Number(idStr)
   const n = Number.isFinite(id) && id > 0 ? await fetchNews(id) : null
   const title = String(n?.title || "")
   const date = String(n?.date || "")
   const summary = String(n?.summary || "")
   const shortText = String(n?.text || "")
   const content = String(n?.content || "")
-  const previewUrl = String(n?.previewUrl || extractFirstImageSrc(content) || PLACEHOLDER_IMG)
+  const previewUrl = String(n?.coverUrl || n?.previewUrl || extractFirstImageSrc(content) || PLACEHOLDER_IMG)
+
+  const jsonLd = n
+    ? buildNewsArticleJsonLd({
+        id,
+        title,
+        description: summary || shortText || title,
+        datePublished: date ? new Date(date).toISOString() : undefined,
+        image: previewUrl.startsWith("data:") ? undefined : previewUrl,
+      })
+    : null
 
   return (
-    <div className="min-h-screen bg-white text-black">
+    <div className="min-h-screen bg-white text-black pb-16">
+      {jsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+      )}
       <main className="max-w-4xl mx-auto px-4 md:px-8 py-8 md:py-16">
         <header className="flex items-center justify-between mb-10 text-[11px] tracking-[0.2em] uppercase">
-          <Link href="/" className="hover:text-gray-500">
-            Oksana Levchenya
+          <Link href="/" className="flex items-center gap-2 hover:text-gray-500">
+            <img src="/icon0.svg" alt="" className="h-4 w-auto" />
+            <span>{ARTIST_EN} / {ARTIST_UK}</span>
           </Link>
           <nav className="flex gap-4">
             <Link href="/" className="hover:text-gray-500">
@@ -106,12 +144,9 @@ export default async function NewsItemPage({ params }: { params: { id: string } 
             <div className="w-full aspect-video bg-gray-100 overflow-hidden">
               <img
                 src={previewUrl}
-                alt={title}
+                alt={`${title} — ${ARTIST_EN} (${ARTIST_UK})`}
                 loading="lazy"
                 className="w-full h-full object-cover"
-                onError={(e) => {
-                  ;(e.currentTarget as HTMLImageElement).src = PLACEHOLDER_IMG
-                }}
               />
             </div>
 
@@ -122,6 +157,9 @@ export default async function NewsItemPage({ params }: { params: { id: string } 
               <h1 className="text-3xl md:text-4xl font-light uppercase tracking-wide">
                 {title}
               </h1>
+              <p className="text-xs text-neutral-500 uppercase tracking-wider">
+                {ARTIST_EN} · {ARTIST_UK}
+              </p>
               {shortText && (
                 <p className="text-gray-600 font-light leading-relaxed">
                   {shortText}

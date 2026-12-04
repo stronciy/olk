@@ -1,14 +1,16 @@
 import { NextResponse } from "next/server"
+import crypto from "crypto"
 
 function reqId(req: Request) {
   const id = req.headers.get("x-request-id")
-  return id || `req_${Math.random().toString(36).slice(2)}`
+  return id || `req_${crypto.randomUUID()}`
 }
 
 function secHeaders(res: NextResponse) {
   res.headers.set("X-Content-Type-Options", "nosniff")
   res.headers.set("X-Frame-Options", "DENY")
-  res.headers.set("X-XSS-Protection", "1; mode=block")
+  res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin")
+  res.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
   res.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
   res.headers.set("Content-Security-Policy", "default-src 'self'")
   return res

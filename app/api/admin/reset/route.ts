@@ -1,28 +1,24 @@
-import { NextResponse } from "next/server"
-import { exec } from "child_process"
+import { ok, fail } from "@/lib/api"
+import { requireAdmin } from "@/lib/auth"
+import { execFile } from "child_process"
 import util from "util"
 
-const execPromise = util.promisify(exec)
+const execFilePromise = util.promisify(execFile)
 
-export async function GET() {
+export const runtime = "nodejs"
+
+export async function POST(req: Request) {
+  if (process.env.NODE_ENV === "production") {
+    return fail(req, 404, "NOT_FOUND", "Not found", { type: "NotFoundError" })
+  }
+  if (!requireAdmin(req)) {
+    return fail(req, 401, "UNAUTHORIZED", "Unauthorized", { type: "AuthenticationError" })
+  }
   try {
-    console.log("Triggering database reset (seed script)...")
-    const { stdout, stderr } = await execPromise("node scripts/seed.js")
-    console.log("Seed script stdout:", stdout)
-    if (stderr) console.error("Seed script stderr:", stderr)
-    
-    return NextResponse.json({
-      success: true,
-      message: "Database reset/seed completed successfully. Admin password reset to test1234.",
-      stdout,
-      stderr
-    })
-  } catch (error: any) {
+    await execFilePromise("node", ["scripts/seed.js"])
+    return ok(req, {}, "Database seed completed")
+  } catch (error) {
     console.error("Database reset error:", error)
-    return NextResponse.json({
-      success: false,
-      error: error.message,
-      stderr: error.stderr
-    }, { status: 500 })
+    return fail(req, 500, "INTERNAL_ERROR", "Database reset failed", { type: "InternalError" })
   }
 }

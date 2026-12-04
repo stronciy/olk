@@ -18,11 +18,31 @@ export async function POST(req: Request) {
       await conn.query(
         "CREATE TABLE IF NOT EXISTS Users (id INT AUTO_INCREMENT PRIMARY KEY, username VARCHAR(255) UNIQUE, passwordHash VARCHAR(255), role VARCHAR(50), createdAt DATETIME DEFAULT CURRENT_TIMESTAMP, updatedAt DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP)"
       )
+      await conn.query(
+        "CREATE TABLE IF NOT EXISTS LoginAttempts (id INT AUTO_INCREMENT PRIMARY KEY, ip VARCHAR(255) NOT NULL, username VARCHAR(255) NOT NULL, createdAt DATETIME DEFAULT CURRENT_TIMESTAMP, INDEX(ip), INDEX(createdAt))"
+      )
+      const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown"
+      const [attempts]: any = await conn.query(
+        "SELECT COUNT(*) AS cnt FROM LoginAttempts WHERE ip = ? AND createdAt > (NOW() - INTERVAL 15 MINUTE)",
+        [ip]
+      )
+      if (Number(attempts?.[0]?.cnt || 0) >= 10) {
+        const res = fail(req, 429, "TOO_MANY_REQUESTS", "Too many login attempts. Try again later.", { type: "RateLimitError" })
+        res.headers.set("Retry-After", "900")
+        return res
+      }
       const [rows]: any = await conn.query("SELECT * FROM Users WHERE username = ? LIMIT 1", [username])
-      if (!rows.length) return fail(req, 401, "UNAUTHORIZED", "Invalid credentials", { type: "AuthenticationError" })
+      if (!rows.length) {
+        await conn.query("INSERT INTO LoginAttempts (ip, username) VALUES (?, ?)", [ip, username.slice(0, 255)])
+        return fail(req, 401, "UNAUTHORIZED", "Invalid credentials", { type: "AuthenticationError" })
+      }
       const user = rows[0]
       const isValid = await bcrypt.compare(password, user.passwordHash)
-      if (!isValid) return fail(req, 401, "UNAUTHORIZED", "Invalid credentials", { type: "AuthenticationError" })
+      if (!isValid) {
+        await conn.query("INSERT INTO LoginAttempts (ip, username) VALUES (?, ?)", [ip, username.slice(0, 255)])
+        return fail(req, 401, "UNAUTHORIZED", "Invalid credentials", { type: "AuthenticationError" })
+      }
+      await conn.query("DELETE FROM LoginAttempts WHERE ip = ?", [ip])
       const token = createAdminSession(user.username)
       const res = ok(req, { user: { username: user.username, role: user.role } }, "Login successful")
       res.cookies.set("admin_session", token, {
@@ -45,6 +65,7 @@ export async function POST(req: Request) {
       conn.release()
     }
   } catch (e: any) {
-    return fail(req, 500, "INTERNAL_ERROR", e?.message || "Internal error", { type: "InternalError" })
+    console.error("Login error:", e)
+    return fail(req, 500, "INTERNAL_ERROR", "Internal error", { type: "InternalError" })
   }
 }

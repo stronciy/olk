@@ -24,7 +24,7 @@ services:
       - ./docker/mariadb/init:/docker-entrypoint-initdb.d
       - ./docker/mariadb/logs:/var/log/mysql
     healthcheck:
-      test: ["CMD-SHELL", "mariadb -h 127.0.0.1 -uroot -p$MARIADB_ROOT_PASSWORD --protocol=TCP --connect-timeout=3 -e 'SELECT 1' || exit 1"]
+      test: ["CMD-SHELL", "mariadb -h 127.0.0.1 -uroot -p$$MARIADB_ROOT_PASSWORD --protocol=TCP --connect-timeout=3 -e 'SELECT 1' || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 15
@@ -47,4 +47,31 @@ services:
       UPLOAD_LIMIT: 256M
     ports:
       - "9090:80"
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: olk_app_local
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: mysql://olk_usr:hsldhvhkd22@mariadb:3306/olk_db
+      MARIADB_USER: olk_usr
+      MARIADB_PASSWORD: hsldhvhkd22
+      MARIADB_DATABASE: olk_db
+      MARIADB_PORT: 3306
+      HOST: mariadb
+      ADMIN_SECRET: local_dev_secret_change_in_prod
+      ADMIN_PASSWORD: admin
+      SITE_VISIBLE: "true"
+      WATCHPACK_POLLING: "true"
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/.next
     restart: unless-stopped
