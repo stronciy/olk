@@ -1,19 +1,22 @@
 FROM node:20-alpine AS base
-RUN apk add --no-cache libc6-compat openssl
+RUN apk add --no-cache libc6-compat openssl vips
 
 # Install dependencies only when needed
 FROM base AS deps
 # Check https://github.com/nodejs/docker-node/tree/b4117f9333da4138b03a546ec926ef50a31506c3#nodealpine to understand why libc6-compat might be needed.
-RUN apk add --no-cache python3 make g++
+RUN apk add --no-cache python3 make g++ pkgconfig vips-dev
 WORKDIR /app
 
 # Install dependencies based on the preferred package manager
 COPY package.json yarn.lock* package-lock.json* pnpm-lock.yaml* ./
+RUN npm install -g node-addon-api node-gyp
+ENV NODE_PATH=/usr/local/lib/node_modules
 RUN \
   if [ -f yarn.lock ]; then yarn --frozen-lockfile; \
   elif [ -f package-lock.json ]; then npm ci; \
   elif [ -f pnpm-lock.yaml ]; then corepack enable pnpm && pnpm i --frozen-lockfile; \
   else echo "Lockfile not found." && exit 1; fi
+RUN (cd /app/node_modules/sharp && SHARP_FORCE_GLOBAL_LIBVIPS=1 node install/build.js)
 
 
 # Rebuild the source code only when needed
@@ -66,7 +69,11 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 # We need to install production dependencies for scripts (like mysql2)
 # because standalone build only includes dependencies used in the app code
 COPY package.json package-lock.json* ./
-RUN npm install mysql2 sharp bcryptjs dotenv --no-save && \
+RUN apk add --no-cache --virtual .sharp-build python3 make g++ pkgconfig vips-dev && \
+    npm install -g node-addon-api node-gyp && \
+    NODE_PATH=/usr/local/lib/node_modules SHARP_FORCE_GLOBAL_LIBVIPS=1 npm install mysql2 sharp@0.34.5 bcryptjs dotenv --no-save && \
+    npm uninstall -g node-addon-api node-gyp && \
+    apk del .sharp-build && \
     chown -R nextjs:nodejs node_modules
 
 COPY --chown=nextjs:nodejs scripts ./scripts

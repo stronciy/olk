@@ -28,7 +28,7 @@ if (!socketPath) {
     "/opt/homebrew/var/run/mysqld/mysqld.sock",
   ]
   for (const p of candidates) {
-    if (fs.existsSync(p)) {
+    if (fs.existsSync(/*turbopackIgnore: true*/ p)) {
       socketPath = p
       break
     }
