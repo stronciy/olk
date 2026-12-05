@@ -123,7 +123,7 @@ export default async function NewsItemPage({
       <main className="max-w-4xl mx-auto px-4 md:px-8 py-8 md:py-16">
         <header className="flex items-center justify-between mb-10 text-[11px] tracking-[0.2em] uppercase">
           <Link href="/" className="flex items-center gap-2 hover:text-gray-500">
-            <img src="/icon0.svg" alt="" className="h-4 w-auto" />
+            <img src="/icon0.svg" alt={`${ARTIST_EN} (${ARTIST_UK})`} title={`${ARTIST_EN} — ${ARTIST_UK}`} className="h-4 w-auto" />
             <span>{ARTIST_EN} / {ARTIST_UK}</span>
           </Link>
           <nav className="flex gap-4">
@@ -145,6 +145,7 @@ export default async function NewsItemPage({
               <img
                 src={previewUrl}
                 alt={`${title} — ${ARTIST_EN} (${ARTIST_UK})`}
+                title={`${title} — ${ARTIST_EN} (${ARTIST_UK})`}
                 loading="lazy"
                 className="w-full h-full object-cover"
               />

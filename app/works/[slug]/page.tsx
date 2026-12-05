@@ -148,7 +148,7 @@ export default async function WorkDetailPage({
       <main className="max-w-5xl mx-auto px-4 md:px-8 py-8 md:py-14">
         <header className="flex flex-wrap items-center justify-between gap-4 mb-10 text-[11px] tracking-[0.2em] uppercase border-b border-neutral-200 pb-4">
           <Link href="/" className="flex items-center gap-2 hover:text-neutral-500 font-medium">
-            <img src="/icon0.svg" alt="" className="h-4 w-auto" />
+            <img src="/icon0.svg" alt={`${ARTIST_EN} (${ARTIST_UK})`} title={`${ARTIST_EN} — ${ARTIST_UK}`} className="h-4 w-auto" />
             <span>{ARTIST_EN} / {ARTIST_UK}</span>
           </Link>
           <nav aria-label="Primary" className="flex gap-4">
@@ -251,6 +251,7 @@ export default async function WorkDetailPage({
                     <img
                       src={m.url}
                       alt={altText}
+                      title={m.caption || altText}
                       itemProp="image"
                       className="w-full max-h-[80vh] object-contain mx-auto"
                     />

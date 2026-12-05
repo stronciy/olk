@@ -17,6 +17,8 @@ type Media = {
   type: "image" | "video"
   url: string
   thumbnail?: string | null
+  alt?: string | null
+  caption?: string | null
 }
 
 type WorkItem = {
@@ -100,6 +102,8 @@ export default function HomePage() {
                 type: String(m?.type).toLowerCase() === "video" ? "video" : "image",
                 url: String(m?.url || ""),
                 thumbnail: typeof m?.thumbnail === "string" ? m.thumbnail : null,
+                alt: typeof m?.alt === "string" ? m.alt : null,
+                caption: typeof m?.caption === "string" ? m.caption : null,
               }))
             : [],
         }))
@@ -201,7 +205,12 @@ export default function HomePage() {
               }}
               className="cursor-pointer flex items-center gap-3 hover:opacity-80 transition-opacity"
             >
-              <img src="/icon0.svg" alt="Oksana Levchenya" className="h-[1em] w-auto" />
+              <img
+                src="/icon0.svg"
+                alt="Oksana Levchenya (Оксана Левченя)"
+                title="Oksana Levchenya — Оксана Левченя"
+                className="h-[1em] w-auto"
+              />
               OKSANA LEVCHENYA
             </Link>
           </h1>
@@ -322,7 +331,8 @@ export default function HomePage() {
                           {item.media[0] ? (
                             <img
                               src={item.media[0].thumbnail || item.media[0].url}
-                              alt={item.title}
+                              alt={item.media[0].alt || `${item.title} — Oksana Levchenya (Оксана Левченя)`}
+                              title={item.media[0].caption || `${item.title} — Oksana Levchenya (Оксана Левченя)`}
                               className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                               loading="lazy"
                             />
@@ -378,7 +388,8 @@ export default function HomePage() {
                           <div className="w-full aspect-video overflow-hidden bg-gray-50">
                             <img
                               src={item.coverUrl}
-                              alt={item.title}
+                              alt={`${item.title} — Oksana Levchenya (Оксана Левченя)`}
+                              title={`${item.title} — Oksana Levchenya (Оксана Левченя)`}
                               className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700"
                             />
                           </div>
@@ -496,7 +507,8 @@ export default function HomePage() {
               <div className="w-full aspect-video bg-gray-100 overflow-hidden">
                 <img
                   src={activeNewsItem.coverUrl}
-                  alt={activeNewsItem.title}
+                  alt={`${activeNewsItem.title} — Oksana Levchenya (Оксана Левченя)`}
+                  title={`${activeNewsItem.title} — Oksana Levchenya (Оксана Левченя)`}
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -571,9 +583,16 @@ export default function HomePage() {
                  <img
                    src={galleryImages[currentImageIndex].url}
                    alt={
-                     activeGalleryItem
+                     galleryImages[currentImageIndex].alt ||
+                     (activeGalleryItem
                        ? `${activeGalleryItem.title} — Oksana Levchenya (Оксана Левченя) (${currentImageIndex + 1})`
-                       : `Artwork by Oksana Levchenya (Оксана Левченя) (${currentImageIndex + 1})`
+                       : `Artwork by Oksana Levchenya (Оксана Левченя) (${currentImageIndex + 1})`)
+                   }
+                   title={
+                     galleryImages[currentImageIndex].caption ||
+                     (activeGalleryItem
+                       ? `${activeGalleryItem.title} — Oksana Levchenya (Оксана Левченя)`
+                       : `Artwork by Oksana Levchenya (Оксана Левченя)`)
                    }
                    className="max-w-full max-h-[85vh] object-contain block"
                  />

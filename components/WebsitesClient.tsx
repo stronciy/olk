@@ -38,7 +38,7 @@ export default function WebsitesPage() {
         <div className="p-4 border-b border-neutral-200">
           <h1 className="text-sm font-medium tracking-wide">
             <Link href="/" className="flex items-center gap-2 hover:opacity-75 transition-opacity">
-              <img src="/icon0.svg" alt="" className="h-4 w-auto" />
+              <img src="/icon0.svg" alt="Oksana Levchenya (Оксана Левченя)" title="Oksana Levchenya — Оксана Левченя" className="h-4 w-auto" />
               <span>Oksana Levchenya</span>
             </Link>
           </h1>
