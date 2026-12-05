@@ -1,5 +1,6 @@
 import type React from "react"
 import type { Metadata } from "next"
+import Script from "next/script"
 import { Analytics } from "@vercel/analytics/next"
 import "./globals.css"
 import UnderConstruction from "@/components/UnderConstruction"
@@ -60,6 +61,9 @@ export const metadata: Metadata = {
       "max-video-preview": -1,
     },
   },
+  verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
+    : undefined,
 }
 
 export default function RootLayout({
@@ -97,6 +101,17 @@ export default function RootLayout({
           </div>
         </footer>
         {enableVercelAnalytics && <Analytics />}
+        <Script
+          src="https://www.googletagmanager.com/gtm.js?id=GTM-P96RXTVJ"
+          strategy="afterInteractive"
+        />
+        <Script id="gtm-gtag-init" strategy="afterInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+          `}
+        </Script>
       </body>
     </html>
   )

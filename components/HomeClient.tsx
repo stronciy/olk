@@ -44,11 +44,16 @@ const INFO_MENU_ITEMS = [
   "WEBSITES",
 ]
 
-export default function HomePage() {
+type HomeClientProps = {
+  initialSections?: Section[]
+  initialItems?: WorkItem[]
+}
+
+export default function HomePage({ initialSections = [], initialItems = [] }: HomeClientProps) {
   const [activeMenu, setActiveMenu] = useState<"info" | "works">("works")
-  const [workSections, setWorkSections] = useState<Section[]>([])
+  const [workSections, setWorkSections] = useState<Section[]>(initialSections)
   const [activeCategory, setActiveCategory] = useState<string | null>("all")
-  const [workItems, setWorkItems] = useState<WorkItem[]>([])
+  const [workItems, setWorkItems] = useState<WorkItem[]>(initialItems)
   const [loadingItems, setLoadingItems] = useState(false)
 
   // Info state
@@ -82,7 +87,7 @@ export default function HomePage() {
     if (!activeCategory || activeMenu !== "works") return
 
     let ignore = false
-    setLoadingItems(true)
+    if (workItems.length === 0) setLoadingItems(true)
     fetch(`/api/work/items?section=${activeCategory}`, { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {

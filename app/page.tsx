@@ -20,24 +20,65 @@ export const metadata: Metadata = buildPageMetadata({
   type: "website",
 })
 
-async function getPortfolioIndex(): Promise<Array<{ slug: string; title: string; year: number | null; type: string | null }>> {
+async function getInitialPortfolio() {
   try {
     const conn = await pool.getConnection()
     try {
-      const [rows]: any = await conn.query(
-        "SELECT slug, title, year, type FROM WorkItem WHERE published = 1 AND slug IS NOT NULL AND slug != '' ORDER BY position ASC, id DESC LIMIT 300"
+      const [sections]: any = await conn.query(
+        "SELECT id, slug, name FROM WorkSection WHERE visible = 1 ORDER BY position ASC, id ASC"
       )
-      return (rows || []) as Array<{ slug: string; title: string; year: number | null; type: string | null }>
+      const [items]: any = await conn.query(
+        `SELECT w.id, w.title, w.slug, w.description, w.year, w.type, w.location, w.collaborators
+         FROM WorkItem w
+         LEFT JOIN WorkSection s ON s.id = w.sectionId
+         WHERE w.published = 1 AND COALESCE(s.visible, 1) = 1
+         ORDER BY w.position ASC, w.id DESC`
+      )
+      const [mediaRows]: any = await conn.query(
+        "SELECT id, itemId, type, url, thumbnail, alt, caption FROM WorkMedia ORDER BY position ASC, id ASC"
+      )
+      const mediaByItem = new Map<number, any[]>()
+      for (const m of mediaRows || []) {
+        const list = mediaByItem.get(m.itemId) || []
+        list.push({
+          id: Number(m.id),
+          type: String(m.type).toLowerCase() === "video" ? ("video" as const) : ("image" as const),
+          url: String(m.url || ""),
+          thumbnail: typeof m.thumbnail === "string" ? m.thumbnail : null,
+          alt: typeof m.alt === "string" ? m.alt : null,
+          caption: typeof m.caption === "string" ? m.caption : null,
+        })
+        mediaByItem.set(m.itemId, list)
+      }
+      const mappedItems = (items || []).map((i: any) => ({
+        id: Number(i.id),
+        title: String(i.title || ""),
+        slug: String(i.slug || ""),
+        description: typeof i.description === "string" ? i.description : undefined,
+        year: typeof i.year === "number" ? i.year : undefined,
+        type: typeof i.type === "string" ? i.type : undefined,
+        location: typeof i.location === "string" ? i.location : undefined,
+        collaborators: typeof i.collaborators === "string" ? i.collaborators : undefined,
+        media: mediaByItem.get(Number(i.id)) || [],
+      }))
+      return {
+        sections: (sections || []).map((s: any) => ({
+          id: Number(s.id),
+          slug: String(s.slug || ""),
+          name: String(s.name || ""),
+        })),
+        works: mappedItems,
+      }
     } finally {
       conn.release()
     }
   } catch {
-    return []
+    return { sections: [], works: [] }
   }
 }
 
 export default async function HomePage() {
-  const works = await getPortfolioIndex()
+  const { sections, works } = await getInitialPortfolio()
 
   const collectionJsonLd = {
     "@context": "https://schema.org",
@@ -56,7 +97,7 @@ export default async function HomePage() {
     mainEntity: {
       "@type": "ItemList",
       numberOfItems: works.length,
-      itemListElement: works.slice(0, 50).map((w, idx) => ({
+      itemListElement: works.slice(0, 50).map((w: any, idx: number) => ({
         "@type": "ListItem",
         position: idx + 1,
         name: w.title,
@@ -71,9 +112,8 @@ export default async function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionJsonLd) }}
       />
-      <HomeClient />
-      <section aria-label="Oksana Levchenya — Оксана Левченя Portfolio Index" className="sr-only">
-        <h1>{ARTIST_EN} ({ARTIST_UK}) — Contemporary Ukrainian Artist Portfolio</h1>
+      <HomeClient initialSections={sections} initialItems={works} />
+      <section aria-label="Oksana Levchenya — Оксана Левченя Portfolio Links" className="sr-only">
         <p>
           Official portfolio of {ARTIST_EN} ({ARTIST_UK}), founder of OLK Manufactory.
           Tapestries, sculptures, paintings, installations, exhibitions, awards, and news.
@@ -83,12 +123,10 @@ export default async function HomePage() {
           гобелени, скульптура, живопис, інсталяції, виставки, нагороди та новини.
         </p>
         <ul>
-          {works.map((w) => (
+          {works.map((w: any) => (
             <li key={w.slug}>
               <Link href={`/works/${encodeURIComponent(w.slug)}`}>
-                {w.title}
-                {w.year ? ` (${w.year})` : ""}
-                {w.type ? ` — ${w.type}` : ""} — {ARTIST_EN} / {ARTIST_UK}
+                {w.title} — {ARTIST_EN} / {ARTIST_UK}
               </Link>
             </li>
           ))}
