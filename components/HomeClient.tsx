@@ -348,7 +348,17 @@ export default function HomePage({ initialSections = [], initialItems = [] }: Ho
                           )}
                         </div>
                         <h3 className="text-xs text-gray-500 text-left font-medium uppercase tracking-wide group-hover:text-black transition-colors">
-                          {item.title}
+                          {item.slug ? (
+                            <Link
+                              href={`/works/${encodeURIComponent(item.slug)}`}
+                              onClick={(e) => e.stopPropagation()}
+                              className="hover:underline"
+                            >
+                              {item.title}
+                            </Link>
+                          ) : (
+                            item.title
+                          )}
                         </h3>
                       </div>
                     ))}

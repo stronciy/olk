@@ -13,6 +13,7 @@ export const dynamic = "force-dynamic"
 
 type WorkRow = {
   id: number
+  sectionId: number
   slug: string
   title: string
   description: string | null
@@ -38,13 +39,20 @@ type MediaRow = {
   alt: string | null
 }
 
-async function getWorkBySlug(slug: string): Promise<{ item: WorkRow; media: MediaRow[] } | null> {
+type RelatedWorkRow = {
+  slug: string
+  title: string
+}
+
+async function getWorkBySlug(
+  slug: string
+): Promise<{ item: WorkRow; media: MediaRow[]; related: RelatedWorkRow[] } | null> {
   try {
     const decodedSlug = decodeURIComponent(slug)
     const conn = await pool.getConnection()
     try {
       const [rows]: any = await conn.query(
-        `SELECT w.id, w.slug, w.title, w.description, w.year, w.type, w.location, w.collaborators,
+        `SELECT w.id, w.sectionId, w.slug, w.title, w.description, w.year, w.type, w.location, w.collaborators,
                 w.seoTitle, w.seoDescription, w.seoKeywords, w.canonicalUrl, w.ogImageUrl,
                 s.name AS sectionName, s.slug AS sectionSlug
          FROM WorkItem w
@@ -59,7 +67,15 @@ async function getWorkBySlug(slug: string): Promise<{ item: WorkRow; media: Medi
         "SELECT id, type, url, thumbnail, caption, alt FROM WorkMedia WHERE itemId = ? ORDER BY position ASC, id ASC",
         [item.id]
       )
-      return { item, media: (media || []) as MediaRow[] }
+      const [related]: any = await conn.query(
+        "SELECT slug, title FROM WorkItem WHERE sectionId = ? AND id != ? AND published = 1 AND slug IS NOT NULL AND slug != '' ORDER BY position ASC, id DESC LIMIT 6",
+        [item.sectionId, item.id]
+      )
+      return {
+        item,
+        media: (media || []) as MediaRow[],
+        related: (related || []) as RelatedWorkRow[],
+      }
     } finally {
       conn.release()
     }
@@ -83,7 +99,7 @@ export async function generateMetadata({
       noIndex: true,
     })
   }
-  const { item, media } = data
+  const { item, media, related } = data
   const firstImg =
     item.ogImageUrl ||
     media.find((m) => String(m.type).toUpperCase() === "IMAGE")?.url ||
@@ -123,7 +139,7 @@ export default async function WorkDetailPage({
   const data = await getWorkBySlug(slug)
   if (!data) notFound()
 
-  const { item, media } = data
+  const { item, media, related } = data
   const imageUrls = media
     .map((m) => (String(m.type).toUpperCase() === "VIDEO" ? m.thumbnail : m.url))
     .filter((u): u is string => Boolean(u))
@@ -284,6 +300,26 @@ export default async function WorkDetailPage({
               </Link>
             </div>
           </section>
+
+          {related.length > 0 && (
+            <section aria-label="More works" className="mt-8 pt-6 border-t border-neutral-200">
+              <h2 className="text-xs uppercase tracking-[0.15em] text-neutral-500 mb-3">
+                More in {item.sectionName || "Works"} / Інші роботи
+              </h2>
+              <ul className="flex flex-wrap gap-x-4 gap-y-2 text-xs">
+                {related.map((r) => (
+                  <li key={r.slug}>
+                    <Link
+                      href={`/works/${encodeURIComponent(r.slug)}`}
+                      className="underline text-neutral-700 hover:text-black"
+                    >
+                      {r.title}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </article>
       </main>
     </div>

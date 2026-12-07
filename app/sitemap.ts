@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next"
 import { pool } from "@/lib/db"
-import { SITE_URL } from "@/lib/seo"
+import { SITE_URL, absoluteUrl } from "@/lib/seo"
 
 export const dynamic = "force-dynamic"
 
@@ -17,14 +17,29 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const conn = await pool.getConnection()
     try {
       const [works]: any = await conn.query(
-        "SELECT slug, updatedAt FROM WorkItem WHERE published = 1 AND slug IS NOT NULL AND slug != '' ORDER BY id DESC"
+        "SELECT id, slug, updatedAt FROM WorkItem WHERE published = 1 AND slug IS NOT NULL AND slug != '' ORDER BY id DESC"
       )
+      const [mediaRows]: any = await conn.query(
+        "SELECT itemId, type, url, thumbnail FROM WorkMedia ORDER BY position ASC, id ASC"
+      )
+      const imagesByItem = new Map<number, string[]>()
+      for (const m of mediaRows || []) {
+        const raw = String(m.type).toUpperCase() === "VIDEO" ? m.thumbnail : m.url
+        const abs = absoluteUrl(raw)
+        if (!abs) continue
+        const arr = imagesByItem.get(Number(m.itemId)) || []
+        arr.push(abs)
+        imagesByItem.set(Number(m.itemId), arr)
+      }
+
       for (const w of works || []) {
+        const imgs = imagesByItem.get(Number(w.id)) || []
         entries.push({
           url: `${SITE_URL}/works/${encodeURIComponent(String(w.slug))}`,
           lastModified: w.updatedAt ? new Date(w.updatedAt) : now,
           changeFrequency: "monthly",
           priority: 0.8,
+          images: imgs.length ? imgs : undefined,
         })
       }
 
